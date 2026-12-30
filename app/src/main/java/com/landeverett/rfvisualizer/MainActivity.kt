@@ -3,6 +3,10 @@ package com.landeverett.rfvisualizer
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.Build
+import android.telephony.PhoneStateListener
+import android.telephony.TelephonyCallback
+import android.telephony.TelephonyManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -87,9 +91,36 @@ private fun RfVisualizerApp() {
         }
     }
 
+    @Suppress("DEPRECATION")
     DisposableEffect(running) {
-        if (running) telemetry = readCellularTelemetry(context)
-        onDispose { }
+        if (!running) {
+            onDispose { }
+        } else {
+            val manager = context.getSystemService(android.content.Context.TELEPHONY_SERVICE) as? TelephonyManager
+            if (manager == null) {
+                onDispose { }
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val callback = object : TelephonyCallback(), TelephonyCallback.SignalStrengthsListener {
+                    override fun onSignalStrengthsChanged(signalStrength: android.telephony.SignalStrength) {
+                        telemetry = readCellularTelemetry(context)
+                    }
+                }
+                runCatching { manager.registerTelephonyCallback(context.mainExecutor, callback) }
+                onDispose {
+                    runCatching { manager.unregisterTelephonyCallback(callback) }
+                }
+            } else {
+                val listener = object : PhoneStateListener() {
+                    override fun onSignalStrengthsChanged(signalStrength: android.telephony.SignalStrength) {
+                        telemetry = readCellularTelemetry(context)
+                    }
+                }
+                runCatching { manager.listen(listener, PhoneStateListener.LISTEN_SIGNAL_STRENGTHS) }
+                onDispose {
+                    runCatching { manager.listen(listener, PhoneStateListener.LISTEN_NONE) }
+                }
+            }
+        }
     }
 
     MaterialTheme {
