@@ -27,7 +27,8 @@ fun readCellularTelemetry(context: Context): CellularTelemetry {
         ?: return CellularTelemetry(carrier = "Unavailable", source = "UNAVAILABLE • Android telephony service is not exposed")
     val pm = context.packageManager
     if (!pm.hasSystemFeature(PackageManager.FEATURE_TELEPHONY) ||
-        !pm.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS) ||
+        (Build.VERSION.SDK_INT >= 33 &&
+            !pm.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS)) ||
         manager.phoneType == TelephonyManager.PHONE_TYPE_NONE
     ) return CellularTelemetry(carrier = "No cellular modem", source = "UNAVAILABLE • This phone has no supported cellular radio")
     when (manager.simState) {
