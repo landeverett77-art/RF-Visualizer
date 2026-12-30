@@ -26,3 +26,6 @@ The APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Validation
 CI assembles the debug APK. Cellular readings still require physical-device validation on Ahlo2; this app does not claim the modem exposes every field on every firmware build.
+
+## Device capability and connection status
+Cellular telemetry checks Android telephony/radio feature flags and modem type before reading LTE/5G data. It distinguishes unsupported cellular hardware, absent/not-ready/restricted SIM/eSIM, and no serving-cell data with explicit `UNAVAILABLE`, `NOT READY`, or `NOT CONNECTED OR NOT REPORTED` messages. The RF canvas remains a mathematical simulation and does not require an SDR receiver or external RF hardware; it must not be presented as live spectrum data.
