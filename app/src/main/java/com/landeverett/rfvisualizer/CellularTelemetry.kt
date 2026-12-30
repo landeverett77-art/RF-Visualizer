@@ -54,18 +54,23 @@ fun readCellularTelemetry(context: Context): CellularTelemetry {
 
     val cells = runCatching { manager.allCellInfo.orEmpty() }.getOrDefault(emptyList())
     val serving = cells.firstOrNull { it.isRegistered }
-    if (serving is CellInfoNr && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        val signal = serving.cellSignalStrength as? CellSignalStrengthNr
-        val identity = serving.cellIdentity as? android.telephony.CellIdentityNr
+    val nrInfo = cells.filterIsInstance<CellInfoNr>().firstOrNull { it.isRegistered }
+    val currentSignal = runCatching { manager.signalStrength }.getOrNull()
+    val nrSignal = currentSignal?.getCellSignalStrengths(CellSignalStrengthNr::class.java)?.firstOrNull()
+        ?: nrInfo?.cellSignalStrength as? CellSignalStrengthNr
+
+    // In 5G NSA, LTE can remain the registered anchor while NR signal metrics are reported separately.
+    if (nrSignal != null) {
+        val identity = nrInfo?.cellIdentity as? android.telephony.CellIdentityNr
         return CellularTelemetry(
             carrier = carrier,
-            generation = if (generation == "--") "5G NR" else generation,
-            rsrp = signal?.ssRsrp.displayDbm(),
-            rsrq = signal?.ssRsrq.displayDb(),
-            sinr = signal?.ssSinr.displayDb(),
+            generation = "5G NR",
+            rsrp = nrSignal.ssRsrp.displayDbm(),
+            rsrq = nrSignal.ssRsrq.displayDb(),
+            sinr = nrSignal.ssSinr.displayDb(),
             channel = identity?.nrarfcn.displayInt(),
             band = identity?.bands?.takeIf { it.isNotEmpty() }?.joinToString(", ") { "n$it" } ?: "--",
-            source = "Serving NR cell"
+            source = if (nrInfo != null) "NR signal (SA/NSA)" else "NR signal report; channel/band unavailable"
         )
     }
     if (serving is CellInfoLte) {
@@ -80,20 +85,6 @@ fun readCellularTelemetry(context: Context): CellularTelemetry {
             channel = identity.earfcn.displayInt(),
             band = identity.bands.takeIf { it.isNotEmpty() }?.joinToString(", ") { "B$it" } ?: "--",
             source = "Serving LTE cell"
-        )
-    }
-
-    // NSA 5G can expose NR signal measurements without a separate registered CellInfoNr.
-    val currentSignal = runCatching { manager.signalStrength }.getOrNull()
-    val nr = currentSignal?.getCellSignalStrengths(CellSignalStrengthNr::class.java)?.firstOrNull()
-    if (nr != null) {
-        return CellularTelemetry(
-            carrier = carrier,
-            generation = "5G NR (NSA/NR signal)",
-            rsrp = nr.ssRsrp.displayDbm(),
-            rsrq = nr.ssRsrq.displayDb(),
-            sinr = nr.ssSinr.displayDb(),
-            source = "NR signal report; channel/band unavailable"
         )
     }
 
