@@ -56,6 +56,7 @@ import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -238,6 +239,7 @@ private fun RfCanvasPanel() {
                 val mid = size.height / 2f
                 val scale = size.width / (2f * PI.toFloat())
                 val angle = phaseDepth * PI.toFloat() / 180f
+                val carrierCycles = 2f + ((frequency - 0.6f) / 5.4f) * 8f
                 drawLine(Color(0xFF28445B), Offset(0f, mid), Offset(size.width, mid), 1f)
                 for (i in 0..8) {
                     val x = size.width * i / 8f
@@ -250,19 +252,19 @@ private fun RfCanvasPanel() {
                         val t = i / 400f * 2f * PI.toFloat()
                         val y = when (mode) {
                             RfMode.INTERFERENCE -> when (kind) {
-                                0 -> sin(t * 4f + phase) * 0.55f
-                                1 -> sin(t * 4f + angle) * 0.55f
+                                0 -> sin(t * carrierCycles + phase) * 0.55f
+                                1 -> sin(t * carrierCycles + angle) * 0.55f
                                 else -> (sin(t * 4f + phase) + sin(t * 4f + angle)) * 0.27f
                             }
                             RfMode.MODULATION -> {
-                                val carrier = 4f * t + phase
+                                val carrier = carrierCycles * t + phase
                                 when (scheme) {
                                     ModScheme.PSK -> sin(carrier + if (sin(t * 1.5f) > 0) angle else -angle)
                                     ModScheme.FM -> sin(carrier + sin(t * 1.5f) * angle)
                                     ModScheme.AM -> (1f + 0.65f * sin(t * 1.5f + angle)) * sin(carrier)
                                 }
                             }
-                            RfMode.BEAMFORMING -> sin(t * 4f + phase) * cos(t * 0.5f + angle)
+                            RfMode.BEAMFORMING -> sin(t * carrierCycles + phase)
                         } * amplitude
                         val yPx = mid - y * (size.height * 0.36f)
                         if (i == 0) path.moveTo(x, yPx) else path.lineTo(x, yPx)
@@ -282,7 +284,25 @@ private fun RfCanvasPanel() {
                             drawLine(Color(0xFF48BFFF), Offset(x, size.height - 12f), Offset(x, size.height - 52f), 3f)
                             drawCircle(Color(0xFF5BE7FF), 5f, Offset(x, size.height - 54f))
                         }
-                        waveform(0, Color(0xFFFFB65C))
+                        // Four-element uniform linear array factor; fixed physical spacing scales in wavelengths with frequency.
+                        val spacingInWavelengths = 0.5f * frequency / 3.7f
+                        val arrayPath = Path()
+                        for (i in 0..400) {
+                            val theta = -PI.toFloat() + (i / 400f) * 2f * PI.toFloat()
+                            var real = 0f
+                            var imaginary = 0f
+                            for (element in 0..3) {
+                                val psi = 2f * PI.toFloat() * spacingInWavelengths * element *
+                                    (sin(theta) - sin(angle))
+                                real += cos(psi)
+                                imaginary += sin(psi)
+                            }
+                            val magnitude = (sqrt(real * real + imaginary * imaginary) / 4f).coerceIn(0f, 1f)
+                            val x = size.width * i / 400f
+                            val y = mid - magnitude * size.height * 0.36f
+                            if (i == 0) arrayPath.moveTo(x, y) else arrayPath.lineTo(x, y)
+                        }
+                        drawPath(arrayPath, Color(0xFFFFB65C), style = Stroke(width = 2.5f, cap = StrokeCap.Round))
                     }
                 }
             }
