@@ -69,7 +69,7 @@ fun readCellularTelemetry(context: Context): CellularTelemetry {
             rsrq = nrSignal.ssRsrq.displayDb(),
             sinr = nrSignal.ssSinr.displayDb(),
             channel = identity?.nrarfcn.displayInt(),
-            band = identity?.bands?.takeIf { it.isNotEmpty() }?.joinToString(", ") { "n$it" } ?: "--",
+            band = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) identity?.bands?.takeIf { it.isNotEmpty() }?.joinToString(", ") { "n$it" } ?: "--" else "--",
             source = if (nrInfo != null) "NR signal (SA/NSA)" else "NR signal report; channel/band unavailable"
         )
     }
@@ -83,7 +83,7 @@ fun readCellularTelemetry(context: Context): CellularTelemetry {
             rsrq = signal?.rsrq.displayDb(),
             sinr = signal?.rssnr.displayDb(),
             channel = identity.earfcn.displayInt(),
-            band = identity.bands.takeIf { it.isNotEmpty() }?.joinToString(", ") { "B$it" } ?: "--",
+            band = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) identity.bands.takeIf { it.isNotEmpty() }?.joinToString(", ") { "B$it" } ?: "--" else "--",
             source = "Serving LTE cell"
         )
     }
