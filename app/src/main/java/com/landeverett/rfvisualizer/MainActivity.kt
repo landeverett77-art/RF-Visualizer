@@ -277,7 +277,29 @@ private fun RfCanvasPanel() {
                         waveform(1, Color(0xFFFFB65C))
                         waveform(2, Color(0xFF66F2C2))
                     }
-                    RfMode.MODULATION -> waveform(0, Color(0xFF66F2C2))
+                    RfMode.MODULATION -> {
+                        waveform(0, Color(0xFF66F2C2), 0.72f)
+                        val bits = intArrayOf(1, 0, 1, 1, 0, 0, 1, 0)
+                        val bitPath = Path()
+                        val left = size.width * 0.04f
+                        val right = size.width * 0.96f
+                        val segment = (right - left) / bits.size
+                        val high = size.height * 0.12f
+                        val low = size.height * 0.25f
+                        bitPath.moveTo(left, if (bits[0] == 1) high else low)
+                        for (index in bits.indices) {
+                            val x0 = left + segment * index
+                            val x1 = x0 + segment
+                            val y = if (bits[index] == 1) high else low
+                            bitPath.lineTo(x0, y)
+                            bitPath.lineTo(x1, y)
+                            if (index < bits.lastIndex) {
+                                val nextY = if (bits[index + 1] == 1) high else low
+                                bitPath.lineTo(x1, nextY)
+                            }
+                        }
+                        drawPath(bitPath, Color(0xFF48BFFF), style = Stroke(width = 2.5f, cap = StrokeCap.Square))
+                    }
                     RfMode.BEAMFORMING -> {
                         for (i in 0..3) {
                             val x = size.width * (i + 1) / 5f
@@ -313,7 +335,7 @@ private fun RfCanvasPanel() {
             Text(
                 when (mode) {
                     RfMode.INTERFERENCE -> "Blue + amber inputs • green combined field"
-                    RfMode.MODULATION -> "PSK phase states • FM instantaneous frequency • AM envelope"
+                    RfMode.MODULATION -> "Blue: baseband bits • green: PSK/FM/AM modulated carrier"
                     RfMode.BEAMFORMING -> "Frequency-scaled four-element array factor (illustrative model)"
                 },
                 color = Color(0xFF8DA8BA), fontSize = 11.sp
