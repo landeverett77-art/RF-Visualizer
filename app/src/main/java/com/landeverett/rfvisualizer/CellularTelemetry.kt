@@ -2,6 +2,7 @@ package com.landeverett.rfvisualizer
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 import android.telephony.CellInfoLte
 import android.telephony.CellInfoNr
@@ -23,7 +24,24 @@ data class CellularTelemetry(
 @SuppressLint("MissingPermission")
 fun readCellularTelemetry(context: Context): CellularTelemetry {
     val manager = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
-        ?: return CellularTelemetry(source = "Telephony unavailable")
+        ?: return CellularTelemetry(carrier = "Unavailable", source = "UNAVAILABLE • Android telephony service is not exposed")
+    val pm = context.packageManager
+    if (!pm.hasSystemFeature(PackageManager.FEATURE_TELEPHONY) ||
+        !pm.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS) ||
+        manager.phoneType == TelephonyManager.PHONE_TYPE_NONE
+    ) return CellularTelemetry(carrier = "No cellular modem", source = "UNAVAILABLE • This phone has no supported cellular radio")
+    when (manager.simState) {
+        TelephonyManager.SIM_STATE_ABSENT ->
+            return CellularTelemetry(carrier = "No SIM/eSIM", source = "NOT CONNECTED • Insert or enable a SIM/eSIM")
+        TelephonyManager.SIM_STATE_NOT_READY, TelephonyManager.SIM_STATE_UNKNOWN ->
+            return CellularTelemetry(carrier = "SIM not ready", source = "NOT READY • SIM/eSIM or modem is initializing")
+        TelephonyManager.SIM_STATE_PERM_DISABLED ->
+            return CellularTelemetry(carrier = "SIM disabled", source = "UNAVAILABLE • SIM is permanently disabled")
+        TelephonyManager.SIM_STATE_CARD_IO_ERROR ->
+            return CellularTelemetry(carrier = "SIM unreadable", source = "UNAVAILABLE • SIM/eSIM read error")
+        TelephonyManager.SIM_STATE_CARD_RESTRICTED ->
+            return CellularTelemetry(carrier = "SIM restricted", source = "RESTRICTED • Carrier/device restriction")
+    }
 
     val carrier = runCatching { manager.networkOperatorName }
         .getOrNull()?.takeIf { it.isNotBlank() } ?: "Unknown carrier"
@@ -91,7 +109,9 @@ fun readCellularTelemetry(context: Context): CellularTelemetry {
     return CellularTelemetry(
         carrier = carrier,
         generation = generation,
-        source = if (serving == null) "No serving-cell details reported" else "Serving cell type not exposed"
+        source = if (serving == null)
+            "NOT CONNECTED OR NOT REPORTED • No serving LTE/5G cell data. Check airplane mode, SIM/eSIM, coverage and carrier support."
+        else "UNAVAILABLE • Serving cell type is not exposed by this device"
     )
 }
 
