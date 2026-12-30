@@ -15,6 +15,10 @@ A permission-gated card sits directly above the RF canvas. It displays carrier, 
 
 ARFCN/EARFCN is a channel number, not a frequency in GHz. Frequency synchronization must only be added when radio technology and band are identified well enough to derive a valid frequency.
 
+## Interpretation boundary
+
+The Interference, Modulation, and Beamforming canvas renders mathematical signal models for visualization. These generated waveforms are not samples captured from the phone's antenna, are not live spectrum measurements, and are not proof that the device can tune to or demodulate the displayed frequency. Cellular telemetry is a separate Android modem report and is shown only when the operating system exposes the relevant fields. No external SDR dongle or privileged service is required or assumed.
+
 ## Build
 `gradle --no-daemon assembleDebug`
 
