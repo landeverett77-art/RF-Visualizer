@@ -73,10 +73,11 @@ private fun RfVisualizerApp() {
     val context = LocalContext.current
     var telemetry by remember { mutableStateOf(CellularTelemetry()) }
     var running by remember { mutableStateOf(false) }
+    val phoneStatePermission = if (Build.VERSION.SDK_INT >= 33)
+        "android.permission.READ_BASIC_PHONE_STATE" else Manifest.permission.READ_PHONE_STATE
     val permissions = arrayOf(
         Manifest.permission.ACCESS_FINE_LOCATION,
-        Manifest.permission.ACCESS_COARSE_LOCATION,
-        Manifest.permission.READ_PHONE_STATE
+        phoneStatePermission
     )
     fun hasPermissions() = permissions.all {
         ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
@@ -88,7 +89,7 @@ private fun RfVisualizerApp() {
             telemetry = readCellularTelemetry(context)
             running = true
         } else {
-            telemetry = CellularTelemetry(source = "Permission not granted")
+            telemetry = CellularTelemetry(carrier = "Permission denied", source = "PERMISSION REQUIRED • Grant precise location and basic phone-state access to read cellular telemetry.")
         }
     }
 
