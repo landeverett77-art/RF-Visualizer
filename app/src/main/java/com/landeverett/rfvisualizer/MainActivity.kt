@@ -254,7 +254,7 @@ private fun RfCanvasPanel() {
                             RfMode.INTERFERENCE -> when (kind) {
                                 0 -> sin(t * carrierCycles + phase) * 0.55f
                                 1 -> sin(t * carrierCycles + angle) * 0.55f
-                                else -> (sin(t * 4f + phase) + sin(t * 4f + angle)) * 0.27f
+                                else -> (sin(t * carrierCycles + phase) + sin(t * carrierCycles + angle)) * 0.27f
                             }
                             RfMode.MODULATION -> {
                                 val carrier = carrierCycles * t + phase
@@ -314,7 +314,7 @@ private fun RfCanvasPanel() {
                 when (mode) {
                     RfMode.INTERFERENCE -> "Blue + amber inputs • green combined field"
                     RfMode.MODULATION -> "PSK phase states • FM instantaneous frequency • AM envelope"
-                    RfMode.BEAMFORMING -> "Four-element array visualization (illustrative model)"
+                    RfMode.BEAMFORMING -> "Frequency-scaled four-element array factor (illustrative model)"
                 },
                 color = Color(0xFF8DA8BA), fontSize = 11.sp
             )
